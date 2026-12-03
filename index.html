@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gesture Reactions</title>
+<title>RazerTech</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -32,6 +32,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 .rbtn{width:78px;height:78px;border-radius:50%;border:4px solid var(--paper);background:transparent;padding:5px;cursor:pointer;box-shadow:0 0 0 3px var(--ink),0 0 0 3px var(--ink) inset}
 .rbtn i{display:block;width:100%;height:100%;border-radius:50%;background:var(--red);border:3px solid var(--ink);transition:border-radius .2s,transform .2s}
 .rbtn.rec i{border-radius:12px;transform:scale(.62)}
+[hidden]{display:none!important}
+#cam input,#cam label{pointer-events:auto}
+#mus{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 58px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.mb{font:700 .85rem var(--disp);padding:8px 12px;border:3px solid var(--ink);border-radius:12px;background:var(--lime);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.mb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+#mn,#ml{font:500 12px var(--mono);background:var(--paper);color:var(--ink);padding:5px 10px;border:2px solid var(--ink);border-radius:99px}
+#mn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ml{display:inline-flex;align-items:center;gap:6px}
+#ml input{width:44px;font:500 12px var(--mono);border:0;border-bottom:2px solid var(--ink);background:transparent;color:inherit;outline:none;text-align:center;padding:0}
 #sv{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(20,17,15,.74)}
 #sv.on{display:flex}
 .sheet{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:22px;padding:18px;box-shadow:8px 8px 0 var(--lime);font-family:var(--disp)}
@@ -47,7 +56,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
   background:var(--paper);background-image:radial-gradient(rgba(20,17,15,.13) 1px,transparent 1.2px);background-size:22px 22px;transition:opacity .4s,transform .4s}
 #ui.hide{opacity:0;transform:translateY(-16px);pointer-events:none}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 28px;border-bottom:3px solid var(--ink);background:var(--paper);font:500 12.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;position:sticky;top:0;z-index:3}
-.logo{display:flex;align-items:center;gap:10px;font-weight:500}
+.logo{display:flex;align-items:center;gap:10px;font:800 1.2rem var(--disp);letter-spacing:-.02em;text-transform:none}
 .logo i{width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--ink);display:block}
 .tag{padding:5px 10px;border:2px solid var(--ink);border-radius:99px;background:var(--lime)}
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;max-width:1180px;margin:0 auto;padding:56px 28px 84px}
@@ -148,6 +157,13 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
 <canvas id="c"></canvas>
 <div id="cam">
   <div id="top"><button class="back" id="back">← Kembali</button><div id="hud">Gestur: -</div><div id="tm">00:00</div></div>
+  <div id="mus">
+    <button class="mb" id="mp">♪ Pilih lagu</button>
+    <span id="mn" hidden></span>
+    <label id="ml" hidden>mulai <input id="ms" type="number" min="0" step="1" value="0"> dtk</label>
+    <button class="mb" id="mv" hidden>▶</button>
+    <input type="file" id="mf" accept="audio/*" hidden>
+  </div>
   <div id="bar"><button class="rbtn" id="rb" aria-label="Rekam atau berhenti"><i></i></button><div id="rl">Rekam</div></div>
 </div>
 <div id="sv"><div class="sheet">
@@ -158,7 +174,7 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
 </div></div>
 
 <div id="ui">
-  <div class="nav"><div class="logo"><i></i>gesture/reactions</div><div class="tag">jalan di browser</div></div>
+  <div class="nav"><div class="logo"><i></i>RazerTech</div><div class="tag">jalan di browser</div></div>
 
   <section class="hero">
     <div>
@@ -416,18 +432,20 @@ function resetFx(){hist=[];act=null;since=0;rainL=0;cloudA=0;cloudT=0;lasL=0;las
 
 /* ---------- rekam & simpan ---------- */
 let rec=null,chunks=[],rUrl=null,rBlob=null,rExt='webm',rMime='',tStart=0,tInt=0,discard=false;
-const pickMime=()=>window.MediaRecorder?(['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
+const pickMime=()=>window.MediaRecorder?(['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 if(!window.MediaRecorder||!cv.captureStream)$('bar').style.display='none';
 try{if(!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.mp4',{type:'video/mp4'})]})))$('sh').style.display='none'}catch(e){$('sh').style.display='none'}
 
 function startRec(){
-  const ms=cv.captureStream(30);rMime=pickMime();
+  const ms=cv.captureStream(30);
+  if(aName&&dest){ac.resume();dest.stream.getAudioTracks().forEach(t=>ms.addTrack(t));aEl.currentTime=startAt();aEl.play().catch(()=>{});setPv(true)}
+  rMime=pickMime();
   try{rec=new MediaRecorder(ms,rMime?{mimeType:rMime,videoBitsPerSecond:6e6}:{videoBitsPerSecond:6e6})}catch(e){rec=new MediaRecorder(ms)}
   rExt=(rec.mimeType||rMime).includes('mp4')?'mp4':'webm';
   chunks=[];discard=false;
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{
-    ms.getTracks().forEach(t=>t.stop());clearInterval(tInt);
+    ms.getVideoTracks().forEach(t=>t.stop());ms.getAudioTracks().forEach(t=>ms.removeTrack(t));aEl.pause();setPv(false);clearInterval(tInt);
     $('tm').classList.remove('on');$('rb').classList.remove('rec');$('rl').textContent='Rekam';
     if(discard){chunks=[];return}
     showSave();
@@ -449,17 +467,55 @@ function closeSave(){
   if(rUrl){URL.revokeObjectURL(rUrl);rUrl=null}rBlob=null;
 }
 function discardRec(){discard=true;if(rec&&rec.state!=='inactive')rec.stop();closeSave()}
-const fname=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`gesture-reactions-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${rExt}`};
+const fname=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`razertech-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${rExt}`};
 $('rb').onclick=()=>{if(rec&&rec.state==='recording')rec.stop();else startRec()};
 $('sa').onclick=()=>{const a=document.createElement('a');a.href=rUrl;a.download=fname();document.body.appendChild(a);a.click();a.remove()};
 $('sh').onclick=async()=>{try{await navigator.share({files:[new File([rBlob],fname(),{type:rBlob.type})]})}catch(e){}};
 $('sx').onclick=closeSave;
 
+/* ---------- musik ---------- */
+const aEl=new Audio();aEl.loop=true;aEl.preload='auto';
+let ac=null,dest=null,aName='',aUrl=null;
+const startAt=()=>Math.max(0,parseFloat($('ms').value)||0);
+const setPv=on=>{$('mv').textContent=on?'■':'▶'};
+function ensureAudio(){
+  if(ac)return;
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  dest=ac.createMediaStreamDestination();
+  const src=ac.createMediaElementSource(aEl);src.connect(dest);src.connect(ac.destination);
+}
+aEl.onerror=()=>{aName='';$('mn').textContent='Gagal memuat lagu'};
+$('mp').onclick=()=>$('mf').click();
+
+/* lagu bawaan: taruh file audio di folder yang sama dengan HTML ini, lalu sesuaikan nama & detik mulai di bawah */
+const MUSIC_SRC='lagu.mp3',MUSIC_START=0;
+(async()=>{
+  try{
+    const r=await fetch(MUSIC_SRC);if(!r.ok)throw 0;
+    const b=await r.blob();
+    aUrl=URL.createObjectURL(b);aEl.src=aUrl;aName=MUSIC_SRC;
+    $('ms').value=MUSIC_START;ensureAudio();
+    $('mus').hidden=true; /* lagu bawaan ketemu: sembunyikan tombol pilih lagu manual */
+  }catch(e){/* file tidak ditemukan: tombol "Pilih lagu" tetap tampil sebagai cadangan */}
+})();
+$('mf').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(aUrl)URL.revokeObjectURL(aUrl);
+  aUrl=URL.createObjectURL(f);aEl.pause();aEl.src=aUrl;aName=f.name;
+  try{ensureAudio();ac.resume()}catch(err){}
+  $('mn').textContent=f.name;$('mn').hidden=false;$('ml').hidden=false;$('mv').hidden=false;
+  $('mp').textContent='♪ Ganti';setPv(false);e.target.value='';
+};
+$('mv').onclick=()=>{
+  if(aEl.paused){if(ac)ac.resume();aEl.currentTime=startAt();aEl.play().catch(()=>{});setPv(true)}
+  else{aEl.pause();setPv(false)}
+};
+
 /* ---------- kembali ke landing ---------- */
 $('back').onclick=()=>{
   if(rec&&rec.state==='recording'&&!confirm('Rekaman sedang berjalan dan akan dibuang. Tetap kembali?'))return;
   discardRec();
-  running=false;cancelAnimationFrame(raf);stopStream();
+  aEl.pause();setPv(false);running=false;cancelAnimationFrame(raf);stopStream();
   $('cam').classList.remove('on');ctx.clearRect(0,0,W,H);
   const ui=$('ui');ui.style.display='';ui.scrollTop=0;void ui.offsetWidth;ui.classList.remove('hide');
   btns.forEach(b=>b.disabled=false);
