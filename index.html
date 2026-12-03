@@ -309,7 +309,7 @@ function spawnHearts(n,spread){
   for(let i=0;i<n;i++){
     const a=rnd(-Math.PI*.95,-Math.PI*.05),sp=rnd(130,440);
     hearts.push({x:hc[0]+rnd(-spread,spread),y:hc[1]+rnd(-spread,spread)*.6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,
-      size:rnd(.04,.1)*W,life:rnd(1.8,3),age:0,rot:rnd(-.4,.4),ph:rnd(0,6.28)});
+      size:rnd(.1,.24)*W,life:rnd(1.8,3),age:0,rot:rnd(-.4,.4),ph:rnd(0,6.28)});
   }
 }
 
@@ -353,9 +353,9 @@ function loop(now){
   }
   if(heartOn&&hc){
     puff+=dt;
-    if(puff>.45){acc+=11*dt;const n=Math.floor(acc);acc-=n;if(n)spawnHearts(n,.05*W)}
+    if(puff>.45){acc+=9*dt;const n=Math.floor(acc);acc-=n;if(n)spawnHearts(n,.06*W)}
   }else{
-    if(hWas&&puff>.45&&hc)spawnHearts(22,.08*W);
+    if(hWas&&puff>.45&&hc)spawnHearts(18,.1*W);
     puff=0;acc=0;if(!hearts.length)hc=null;
   }
   hWas=heartOn&&!!hc;
@@ -396,7 +396,7 @@ function loop(now){
   }
 
   if(hc&&puff>0){
-    const e=1-Math.pow(1-Math.min(1,puff/.35),3),z=gap*.55*e*(1+.06*Math.sin(puff*10));
+    const e=1-Math.pow(1-Math.min(1,puff/.35),3),z=gap*1.05*e*(1+.06*Math.sin(puff*10));
     ctx.drawImage(HEART,hc[0]-z/2,hc[1]-z/2,z,z);
   }
   hearts.forEach(h=>{
