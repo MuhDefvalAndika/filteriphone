@@ -437,15 +437,17 @@ function resetFx(){hist=[];act=null;since=0;rainL=0;cloudA=0;cloudT=0;lasL=0;las
 
 /* ---------- rekam & simpan ---------- */
 let rec=null,chunks=[],rUrl=null,rBlob=null,rExt='webm',rMime='',tStart=0,tInt=0,discard=false;
-const pickMime=()=>window.MediaRecorder?(['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
+const pickMime=a=>window.MediaRecorder?((a?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']).find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 if(!window.MediaRecorder||!cv.captureStream)$('bar').style.display='none';
 try{if(!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.mp4',{type:'video/mp4'})]})))$('sh').style.display='none'}catch(e){$('sh').style.display='none'}
 
 function startRec(){
-  const ms=cv.captureStream(30);
+  const ms=cv.captureStream();
   if(aName&&dest){ac.resume();dest.stream.getAudioTracks().forEach(t=>ms.addTrack(t));aEl.currentTime=startAt();aEl.play().catch(()=>{});setPv(true)}
-  rMime=pickMime();
-  try{rec=new MediaRecorder(ms,rMime?{mimeType:rMime,videoBitsPerSecond:6e6}:{videoBitsPerSecond:6e6})}catch(e){rec=new MediaRecorder(ms)}
+  rMime=pickMime(!!(aName&&dest));
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const o=rMime?{mimeType:rMime}:{};if(!ios)o.videoBitsPerSecond=6e6;
+  try{rec=new MediaRecorder(ms,o)}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){alert('Browser tidak bisa merekam: '+e2.message);return}}
   rExt=(rec.mimeType||rMime).includes('mp4')?'mp4':'webm';
   chunks=[];discard=false;recOn=true;
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
@@ -456,9 +458,10 @@ function startRec(){
     clearInterval(tInt);resize();
     $('tm').classList.remove('on');$('rb').classList.remove('rec');$('rl').textContent='Rekam';
     if(discard){chunks=[];return}
+    setTimeout(showSave,350);return; /* beri waktu data terakhir masuk (Safari kadang telat) */
     showSave();
   };
-  rec.start(500);
+  rec.start();
   tStart=performance.now();$('tm').textContent='00:00';$('tm').classList.add('on');$('rb').classList.add('rec');$('rl').textContent='Berhenti';
   tInt=setInterval(()=>{const s=Math.floor((performance.now()-tStart)/1000);$('tm').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
 }
@@ -467,7 +470,7 @@ function showSave(){
   if(rUrl)URL.revokeObjectURL(rUrl);
   rUrl=URL.createObjectURL(blob);rBlob=blob;
   $('pv').src=rUrl;$('pv').play().catch(()=>{});
-  $('sinfo').textContent=blob.size<2000?'Rekaman kosong, coba rekam lagi tanpa mengubah ukuran jendela.':rExt.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
+  $('sinfo').textContent=blob.size<2000?'Rekaman kosong ('+(rec.mimeType||rMime||'tanpa tipe')+'), coba rekam lagi.':rExt.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
   $('sv').classList.add('on');
 }
 function closeSave(){
@@ -476,7 +479,7 @@ function closeSave(){
 }
 function discardRec(){discard=true;if(rec&&rec.state!=='inactive')rec.stop();closeSave()}
 const fname=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`razertech-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${rExt}`};
-$('rb').onclick=()=>{if(rec&&rec.state==='recording')rec.stop();else startRec()};
+$('rb').onclick=()=>{if(rec&&rec.state==='recording'){try{rec.requestData()}catch(e){}rec.stop()}else startRec()};
 $('sa').onclick=()=>{const a=document.createElement('a');a.href=rUrl;a.download=fname();document.body.appendChild(a);a.click();a.remove()};
 $('sh').onclick=async()=>{try{await navigator.share({files:[new File([rBlob],fname(),{type:rBlob.type})]})}catch(e){}};
 $('sx').onclick=closeSave;
