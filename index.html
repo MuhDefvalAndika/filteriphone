@@ -240,7 +240,9 @@ const WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),vid=$('v');
 let W,H,lm,AR=1,last=0,lastVT=-1;
-const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};resize();addEventListener('resize',resize);
+let recOn=false;
+/* ukuran kanvas dibuat genap & dikunci saat merekam: encoder video (terutama Safari) gagal kalau ukuran ganjil/berubah */
+const resize=()=>{if(recOn)return;W=cv.width=innerWidth&~1;H=cv.height=innerHeight&~1};resize();addEventListener('resize',resize);
 /* samakan tinggi layer kontrol dengan area yang benar-benar terlihat (bar browser iOS/Android) */
 const fitCam=()=>{const v=window.visualViewport;$('cam').style.height=(v?v.height:innerHeight)+'px'};
 fitCam();addEventListener('resize',fitCam);if(window.visualViewport)visualViewport.addEventListener('resize',fitCam);
@@ -445,10 +447,13 @@ function startRec(){
   rMime=pickMime();
   try{rec=new MediaRecorder(ms,rMime?{mimeType:rMime,videoBitsPerSecond:6e6}:{videoBitsPerSecond:6e6})}catch(e){rec=new MediaRecorder(ms)}
   rExt=(rec.mimeType||rMime).includes('mp4')?'mp4':'webm';
-  chunks=[];discard=false;
+  chunks=[];discard=false;recOn=true;
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onerror=()=>{try{rec.stop()}catch(e){}};
   rec.onstop=()=>{
-    ms.getVideoTracks().forEach(t=>t.stop());ms.getAudioTracks().forEach(t=>ms.removeTrack(t));aEl.pause();setPv(false);clearInterval(tInt);
+    recOn=false;
+    try{ms.getVideoTracks().forEach(t=>t.stop());ms.getAudioTracks().forEach(t=>ms.removeTrack(t));aEl.pause();setPv(false)}catch(e){}
+    clearInterval(tInt);resize();
     $('tm').classList.remove('on');$('rb').classList.remove('rec');$('rl').textContent='Rekam';
     if(discard){chunks=[];return}
     showSave();
@@ -462,7 +467,7 @@ function showSave(){
   if(rUrl)URL.revokeObjectURL(rUrl);
   rUrl=URL.createObjectURL(blob);rBlob=blob;
   $('pv').src=rUrl;$('pv').play().catch(()=>{});
-  $('sinfo').textContent=rExt.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
+  $('sinfo').textContent=blob.size<2000?'Rekaman kosong, coba rekam lagi tanpa mengubah ukuran jendela.':rExt.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
   $('sv').classList.add('on');
 }
 function closeSave(){
