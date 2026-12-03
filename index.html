@@ -211,7 +211,7 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
       <article class="card"><div class="top"><span class="n">02</span><div class="stk">🫶</div></div>
         <div><h3>Hati</h3><p>Satukan jempol dan telunjuk kedua tangan jadi bentuk hati. Tahan, hati-hati kecil beterbangan.</p><span class="chip">2 tangan · bentuk hati</span></div></article>
       <article class="card"><div class="top"><span class="n">03</span><div class="stk">🤘</div></div>
-        <div><h3>Laser</h3><p>Angkat dua tangan dengan pose rock on. Layar gelap, sinar laser menyapu ke segala arah.</p><span class="chip">2 tangan · rock on</span></div></article>
+        <div><h3>Laser</h3><p>Angkat dua tangan dengan pose rock on. Layar gelap, sinar laser menyapu di belakangmu ke segala arah.</p><span class="chip">2 tangan · rock on</span></div></article>
     </div>
   </section>
 
@@ -235,11 +235,12 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
 </div>
 
 <script type="module">
-import {HandLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import {HandLandmarker,ImageSegmenter,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 const WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const SEGMODEL="https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),vid=$('v');
-let W,H,lm,AR=1,last=0,lastVT=-1;
+let W,H,lm,seg=null,AR=1,last=0,lastVT=-1;
 let recOn=false;
 /* ukuran kanvas dibuat genap & dikunci saat merekam: encoder video (terutama Safari) gagal kalau ukuran ganjil/berubah */
 const resize=()=>{if(recOn)return;W=cv.width=innerWidth&~1;H=cv.height=innerHeight&~1};resize();addEventListener('resize',resize);
@@ -295,6 +296,38 @@ function mkHeart(){
 }
 const CLOUD=mkCloud(),HEART=mkHeart();
 
+/* ---------- segmentasi orang (supaya laser ada di belakang) ---------- */
+const mc=document.createElement('canvas'),mctx=mc.getContext('2d');   /* mask orang (alpha) */
+const pc=document.createElement('canvas'),pg=pc.getContext('2d');     /* lapisan orang (video x mask) */
+let mimg=null,pv=1,haveMask=false;
+function segment(hs,now){
+  try{
+    seg.segmentForVideo(vid,now,r=>{
+      const m=r.categoryMask;if(!m)return;
+      const a=m.getAsUint8Array(),mw=m.width,mh=m.height;
+      /* nilai kategori "orang" bisa 0 atau 1 tergantung model: ambil dari piksel telapak tangan (pasti bagian orang) */
+      if(hs.length){
+        const p=hs[0][9],x=Math.min(mw-1,Math.max(0,p.x*mw|0)),y=Math.min(mh-1,Math.max(0,p.y*mh|0));
+        pv=a[y*mw+x];
+      }
+      if(mc.width!==mw||mc.height!==mh||!mimg){mc.width=mw;mc.height=mh;mimg=mctx.createImageData(mw,mh)}
+      const d=mimg.data;
+      for(let i=0,n=mw*mh;i<n;i++)d[i*4+3]=a[i]===pv?255:0;
+      mctx.putImageData(mimg,0,0);haveMask=true;
+    });
+  }catch(e){}
+}
+function drawPerson(ox,oy,vw,vh,al){
+  if(pc.width!==W||pc.height!==H){pc.width=W;pc.height=H}
+  pg.globalCompositeOperation='source-over';pg.clearRect(0,0,W,H);
+  pg.save();pg.translate(W,0);pg.scale(-1,1);
+  pg.drawImage(vid,ox,oy,vw,vh);
+  pg.globalCompositeOperation='destination-in';
+  pg.drawImage(mc,ox,oy,vw,vh);
+  pg.restore();
+  ctx.globalAlpha=al;ctx.drawImage(pc,0,0);ctx.globalAlpha=1;
+}
+
 /* ---------- state efek ---------- */
 const appr=(v,t,u,d,dt)=>v<t?Math.min(t,v+u*dt):Math.max(t,v-d*dt);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -323,8 +356,8 @@ function loop(now){
   const P=l=>[W-(ox+l.x*vw),oy+l.y*vh];
   const vdraw=(dy=0,a=1)=>{ctx.save();ctx.globalAlpha=a;ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(vid,ox,oy+dy,vw,vh);ctx.restore()};
 
-  let hs=[];
-  if(vid.currentTime!==lastVT){lastVT=vid.currentTime;try{hs=lm.detectForVideo(vid,now).landmarks||[]}catch(e){}}
+  let hs=[],fresh=false;
+  if(vid.currentTime!==lastVT){fresh=true;lastVT=vid.currentTime;try{hs=lm.detectForVideo(vid,now).landmarks||[]}catch(e){}}
   else hs=loop.prev||[];
   loop.prev=hs;
   const g=hs.length?detect(hs):null;
@@ -363,6 +396,8 @@ function loop(now){
   hearts=hearts.filter(h=>h.life>0);
 
   if(lasL>.02){
+    /* segmentasi hanya jalan saat laser aktif (hemat performa) */
+    if(seg&&fresh)segment(hs,now);
     const L=lasL,hue=(280+65*lasT)%360,col=`hsl(${hue},100%,55%)`;
     ctx.fillStyle=`rgba(0,0,0,${.5*L})`;ctx.fillRect(0,0,W,H);
     ctx.fillStyle=`hsla(${hue},100%,50%,${.2*L})`;ctx.fillRect(0,0,W,H);
@@ -379,6 +414,8 @@ function loop(now){
     const fr=ctx.createRadialGradient(src[0],src[1],0,src[0],src[1],.42*W),pl=.75+.25*Math.sin(lasT*6);
     fr.addColorStop(0,`hsla(${hue},100%,70%,${.85*pl})`);fr.addColorStop(1,`hsla(${hue},100%,60%,0)`);
     ctx.fillStyle=fr;ctx.fillRect(0,0,W,H);ctx.restore();
+    /* tempel lagi orangnya di atas laser, jadi laser terlihat di belakang */
+    if(seg&&haveMask)drawPerson(ox,oy,vw,vh,L);
   }
 
   if(rainL>.02){
@@ -412,12 +449,22 @@ async function makeLandmarker(delegate){
   return HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',
     numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
 }
+async function makeSegmenter(delegate){
+  const fs=await FilesetResolver.forVisionTasks(WASM);
+  return ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:SEGMODEL,delegate},runningMode:'VIDEO',
+    outputCategoryMask:true,outputConfidenceMasks:false});
+}
 const btns=[...document.querySelectorAll('.go')];
 let stream=null;
 async function start(){
   const msg=$('msg');btns.forEach(b=>b.disabled=true);
   try{
     if(!lm){msg.textContent='Memuat model tangan...';try{lm=await makeLandmarker('GPU')}catch(e){lm=await makeLandmarker('CPU')}}
+    if(!seg){
+      msg.textContent='Memuat model siluet...';
+      /* opsional: kalau gagal dimuat, laser tetap jalan (hanya tampil di depan) */
+      try{seg=await makeSegmenter('GPU')}catch(e){try{seg=await makeSegmenter('CPU')}catch(e2){seg=null}}
+    }
     msg.textContent='Meminta izin kamera...';
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
     vid.srcObject=stream;await vid.play();AR=vid.videoWidth/vid.videoHeight;
@@ -433,7 +480,7 @@ async function start(){
 btns.forEach(b=>b.onclick=start);
 
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
-function resetFx(){hist=[];act=null;since=0;rainL=0;cloudA=0;cloudT=0;lasL=0;lasT=0;lasTm=0;hearts=[];hc=null;puff=0;acc=0;hWas=false;loop.prev=[];lastVT=-1;ctx.clearRect(0,0,W,H);$('hud').textContent='Gestur: -'}
+function resetFx(){hist=[];act=null;since=0;rainL=0;cloudA=0;cloudT=0;lasL=0;lasT=0;lasTm=0;hearts=[];hc=null;puff=0;acc=0;hWas=false;haveMask=false;loop.prev=[];lastVT=-1;ctx.clearRect(0,0,W,H);$('hud').textContent='Gestur: -'}
 
 /* ---------- rekam & simpan ---------- */
 let rec=null,chunks=[],rUrl=null,rBlob=null,rExt='webm',rMime='',tStart=0,tInt=0,discard=false;
