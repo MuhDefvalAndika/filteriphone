@@ -22,16 +22,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 .back{font:700 .95rem var(--disp);display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s}
 .back:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 #hud{font:500 12.5px var(--mono);background:var(--lime);color:var(--ink);padding:7px 11px;border:2px solid var(--ink);border-radius:99px}
-#tm{margin-left:auto;display:none;align-items:center;gap:8px;font:500 13px var(--mono);background:var(--ink);color:var(--paper);padding:8px 13px;border-radius:99px;border:2px solid var(--paper)}
+/* kontrol rekam */
+#bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;align-items:center;gap:10px}
+#tm{display:none;align-items:center;gap:8px;font:500 14px var(--mono);background:var(--ink);color:var(--paper);padding:6px 14px;border-radius:99px;border:2px solid var(--paper)}
 #tm::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1s steps(2) infinite}
 #tm.on{display:inline-flex}
-#bar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);width:max-content;display:grid;justify-items:center;gap:10px}
-#rl{font:500 12.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:var(--paper);color:var(--ink);padding:5px 12px;border:2px solid var(--ink);border-radius:99px}
-.rbtn.rec{animation:ring 1.2s ease-out infinite}
-@keyframes ring{0%{box-shadow:0 0 0 3px var(--ink),0 0 0 3px var(--ink) inset}100%{box-shadow:0 0 0 18px rgba(255,74,28,0),0 0 0 3px var(--ink) inset}}
-.rbtn{display:block;margin:0;flex:none;width:78px;height:78px;border-radius:50%;border:4px solid var(--paper);background:transparent;padding:5px;cursor:pointer;box-shadow:0 0 0 3px var(--ink),0 0 0 3px var(--ink) inset}
+.rbtn{position:relative;display:block;margin:0;flex:none;width:80px;height:80px;border-radius:50%;border:4px solid var(--paper);background:rgba(20,17,15,.35);padding:6px;cursor:pointer;box-shadow:0 0 0 3px var(--ink),0 6px 18px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.rbtn:active{transform:scale(.94)}
 .rbtn i{display:block;width:100%;height:100%;border-radius:50%;background:var(--red);border:3px solid var(--ink);transition:border-radius .2s,transform .2s}
-.rbtn.rec i{border-radius:12px;transform:scale(.62)}
+.rbtn.live i{border-radius:10px;transform:scale(.58)}
+.rbtn.live::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--red);animation:pulse 1.3s ease-out infinite;pointer-events:none}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.4);opacity:0}}
+#rl{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;background:var(--paper);color:var(--ink);padding:5px 12px;border:2px solid var(--ink);border-radius:99px}
+#rl.live{background:var(--red);color:#fff}
 [hidden]{display:none!important}
 #cam input,#cam label{pointer-events:auto}
 #mus{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 58px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px)}
@@ -78,8 +81,8 @@ h1 mark{background:var(--lime);color:inherit;padding:0 .1em;display:inline-block
 .vf .c{position:absolute;width:26px;height:26px;border:3px solid var(--paper);z-index:3}
 .vf .c1{left:16px;top:16px;border-right:0;border-bottom:0}.vf .c2{right:16px;top:16px;border-left:0;border-bottom:0}
 .vf .c3{left:16px;bottom:16px;border-right:0;border-top:0}.vf .c4{right:16px;bottom:16px;border-left:0;border-top:0}
-.rec{position:absolute;left:52px;top:18px;z-index:3;color:var(--paper);font:500 12px var(--mono);letter-spacing:.1em;display:flex;align-items:center;gap:8px}
-.rec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1.1s steps(2) infinite}
+.vrec{position:absolute;left:52px;top:18px;z-index:3;color:var(--paper);font:500 12px var(--mono);letter-spacing:.1em;display:flex;align-items:center;gap:8px}
+.vrec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1.1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 .sc{position:absolute;inset:0;opacity:0;animation:sc 9s infinite both}
 .sc:nth-of-type(2){animation-delay:3s}.sc:nth-of-type(3){animation-delay:6s}
@@ -156,7 +159,7 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
 <video id="v" playsinline muted></video>
 <canvas id="c"></canvas>
 <div id="cam">
-  <div id="top"><button class="back" id="back">← Kembali</button><div id="hud">Gestur: -</div><div id="tm">00:00</div></div>
+  <div id="top"><button class="back" id="back">← Kembali</button><div id="hud">Gestur: -</div></div>
   <div id="mus">
     <button class="mb" id="mp">♪ Pilih lagu</button>
     <span id="mn" hidden></span>
@@ -164,7 +167,11 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
     <button class="mb" id="mv" hidden>▶</button>
     <input type="file" id="mf" accept="audio/*" hidden>
   </div>
-  <div id="bar"><button class="rbtn" id="rb" aria-label="Rekam atau berhenti"><i></i></button><div id="rl">Rekam</div></div>
+  <div id="bar">
+    <div id="tm">00:00</div>
+    <button class="rbtn" id="rb" aria-label="Rekam atau berhenti"><i></i></button>
+    <div id="rl">Ketuk untuk rekam</div>
+  </div>
 </div>
 <div id="sv"><div class="sheet">
   <h3>Rekaman selesai</h3>
@@ -189,7 +196,7 @@ h2{margin:0 0 48px;font-weight:800;font-size:clamp(2.2rem,5.4vw,4.4rem);line-hei
 
     <div class="vf" aria-hidden="true">
       <i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>
-      <div class="rec">REC</div>
+      <div class="vrec">REC</div>
       <div class="sc s-rain"><div class="cl"></div><div class="drops" id="drops"></div>
         <div class="lab"><small>gestur terdeteksi</small>Hujan</div><div class="gs">👎</div></div>
       <div class="sc s-heart" id="hearts">
@@ -275,23 +282,29 @@ function detect(h){
 }
 
 /* ---------- sprite ---------- */
+/* awan: gumpalan lembut putih, bagian bawah sedikit abu seperti efek referensi */
 function mkCloud(){
-  const c=document.createElement('canvas');c.width=520;c.height=240;const g=c.getContext('2d');
-  g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=14;
-  [[.16,.62,.13],[.30,.46,.17],[.48,.38,.20],[.66,.46,.18],[.84,.62,.13],[.30,.72,.14],[.50,.68,.16],[.70,.72,.14]]
-    .forEach(([x,y,r])=>{g.beginPath();g.arc(x*520,y*240,r*520*.75,0,7);g.fill()});
-  g.shadowBlur=0;g.globalCompositeOperation='source-atop';
-  const gr=g.createLinearGradient(0,40,0,240);gr.addColorStop(0,'rgba(150,155,170,0)');gr.addColorStop(1,'rgba(150,155,170,.6)');
-  g.fillStyle=gr;g.fillRect(0,0,520,240);return c;
+  const c=document.createElement('canvas');c.width=640;c.height=300;const g=c.getContext('2d');
+  [[.12,.56,.16],[.27,.42,.2],[.47,.32,.24],[.68,.4,.21],[.86,.56,.16],[.2,.72,.17],[.42,.7,.2],[.64,.72,.19],[.82,.72,.14]]
+    .forEach(([x,y,r])=>{
+      const X=x*640,Y=y*300,R=r*640*.62,gr=g.createRadialGradient(X,Y-R*.25,R*.1,X,Y,R);
+      gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.6,'rgba(250,251,253,.95)');gr.addColorStop(1,'rgba(240,244,250,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(X,Y,R,0,7);g.fill();
+    });
+  g.globalCompositeOperation='source-atop';
+  const sh=g.createLinearGradient(0,60,0,300);sh.addColorStop(0,'rgba(170,176,190,0)');sh.addColorStop(1,'rgba(150,156,172,.55)');
+  g.fillStyle=sh;g.fillRect(0,0,640,300);return c;
 }
+/* hati: koral polos dengan glow lembut (area gambar 200px, hati 160px di tengah) */
 function mkHeart(){
-  const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=c.height=200;const g=c.getContext('2d');
+  g.translate(20,22);
   g.beginPath();g.moveTo(80,148);g.bezierCurveTo(8,96,6,34,50,24);g.bezierCurveTo(68,20,78,32,80,44);
   g.bezierCurveTo(82,32,92,20,110,24);g.bezierCurveTo(154,34,152,96,80,148);g.closePath();
-  const r=g.createRadialGradient(60,52,6,80,84,86);
-  r.addColorStop(0,'#ff8f8f');r.addColorStop(.45,'#e11d2e');r.addColorStop(1,'#6e0512');
-  g.fillStyle=r;g.fill();
-  g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(52,46,15,8,-.6,0,7);g.fill();return c;
+  const r=g.createRadialGradient(80,70,6,80,84,84);
+  r.addColorStop(0,'#ff8a7c');r.addColorStop(1,'#ff4b3e');
+  g.shadowColor='rgba(255,80,66,.95)';g.shadowBlur=22;g.fillStyle=r;g.fill();
+  g.shadowBlur=0;g.fillStyle=r;g.fill();return c;
 }
 const CLOUD=mkCloud(),HEART=mkHeart();
 
@@ -300,17 +313,20 @@ const appr=(v,t,u,d,dt)=>v<t?Math.min(t,v+u*dt):Math.max(t,v-d*dt);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let hist=[],act=null,since=0;
 let rainL=0,cloudA=0,cloudT=0,cloudX=0,tt=0;
-const drops=Array.from({length:300},()=>({x:Math.random(),y:Math.random(),s:rnd(.5,1)}));
+/* garis hujan panjang & tipis, jatuh dari awan sampai bawah layar */
+const drops=Array.from({length:150},()=>({x:Math.random(),y:Math.random()*1.2,s:rnd(.7,1.3),l:rnd(.1,.38),a:rnd(.25,.6)}));
 let hearts=[],hc=null,gap=60,puff=0,acc=0,hWas=false;
 let lasL=0,lasT=0,lasTm=0;
 const NH=3;
 
-function spawnHearts(n,spread){
-  for(let i=0;i<n;i++){
-    const a=rnd(-Math.PI*.95,-Math.PI*.05),sp=rnd(130,440);
-    hearts.push({x:hc[0]+rnd(-spread,spread),y:hc[1]+rnd(-spread,spread)*.6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,
-      size:rnd(.1,.24)*W,life:rnd(1.8,3),age:0,rot:rnd(-.4,.4),ph:rnd(0,6.28)});
-  }
+function spawnHearts(n,cx,cy,spr,s0,s1,v0,v1,l0,l1){
+  for(let i=0;i<n;i++)hearts.push({x:cx+rnd(-spr,spr),y:cy+rnd(-spr,spr)*.7,vx:rnd(-30,30),vy:-rnd(v0,v1),
+    size:rnd(s0,s1)*W,life:rnd(l0,l1),age:0,rot:rnd(-.5,.5),ph:rnd(0,6.28)});
+}
+/* saat gestur hati dilepas: hati-hati muncul menggerombol di sekitar wajah lalu melayang ke atas */
+function burstHearts(){
+  const fx=hc[0],fy=Math.max(H*.16,hc[1]-H*.3);
+  spawnHearts(12,fx,fy,.1*W,.07,.17,50,170,2,3.2);
 }
 
 /* ---------- loop ---------- */
@@ -321,7 +337,7 @@ function loop(now){
   const dt=Math.min((now-last)/1000,.1);last=now;tt+=dt;
   const s=Math.max(W/vid.videoWidth,H/vid.videoHeight),vw=vid.videoWidth*s,vh=vid.videoHeight*s,ox=(W-vw)/2,oy=(H-vh)/2;
   const P=l=>[W-(ox+l.x*vw),oy+l.y*vh];
-  const vdraw=(dy=0,a=1)=>{ctx.save();ctx.globalAlpha=a;ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(vid,ox,oy+dy,vw,vh);ctx.restore()};
+  const vdraw=()=>{ctx.save();ctx.translate(W,0);ctx.scale(-1,1);ctx.drawImage(vid,ox,oy,vw,vh);ctx.restore()};
 
   let hs=[];
   if(vid.currentTime!==lastVT){lastVT=vid.currentTime;try{hs=lm.detectForVideo(vid,now).landmarks||[]}catch(e){}}
@@ -336,8 +352,9 @@ function loop(now){
   vdraw();
 
   const rainOn=act==='rain'&&hold>=.3,lasOn=act==='lasers'&&hold>=.5,heartOn=act==='heart'&&hold>=.35;
-  if(rainOn&&hs.length){cloudX+=((hs.reduce((a,l)=>a+P(l[0])[0],0)/hs.length)-cloudX)*Math.min(1,6*dt)}
-  else if(!cloudX)cloudX=W/2;
+  /* awan sedikit mengikuti posisi tangan */
+  const ctX=rainOn&&hs.length?W/2+Math.max(-W*.08,Math.min(W*.08,(hs.reduce((a,l)=>a+P(l[0])[0],0)/hs.length-W/2)*.3)):W/2;
+  cloudX=cloudX?cloudX+(ctX-cloudX)*Math.min(1,6*dt):W/2;
   rainL=appr(rainL,rainOn?1:0,3.5,3.5,dt);
   cloudT=rainOn?2:Math.max(0,cloudT-dt);
   cloudA=appr(cloudA,cloudT>0?1:0,4,1.8,dt);
@@ -353,55 +370,73 @@ function loop(now){
   }
   if(heartOn&&hc){
     puff+=dt;
-    if(puff>.45){acc+=9*dt;const n=Math.floor(acc);acc-=n;if(n)spawnHearts(n,.06*W)}
+    /* ditahan: hati-hati kecil muncul di celah tangan lalu naik pelan */
+    if(puff>.2){acc+=8*dt;const n=Math.floor(acc);acc-=n;if(n)spawnHearts(n,hc[0],hc[1],gap*.28,.035,.085,40,120,1,1.7)}
   }else{
-    if(hWas&&puff>.45&&hc)spawnHearts(18,.1*W);
+    if(hWas&&puff>.45&&hc)burstHearts();
     puff=0;acc=0;if(!hearts.length)hc=null;
   }
   hWas=heartOn&&!!hc;
-  hearts.forEach(h=>{h.age+=dt;h.life-=dt;h.vx*=1-.6*dt;h.vy-=30*dt;h.x+=(h.vx+Math.sin(h.age*4+h.ph)*25)*dt;h.y+=h.vy*dt});
+  hearts.forEach(h=>{h.age+=dt;h.life-=dt;h.vx*=1-.5*dt;h.vy-=10*dt;h.x+=(h.vx+Math.sin(h.age*3+h.ph)*18)*dt;h.y+=h.vy*dt});
   hearts=hearts.filter(h=>h.life>0);
 
+  /* ----- laser: video gelap, warna berputar ungu→merah→oranye→kuning→hijau, bola cahaya di dada, sinar memancar ----- */
   if(lasL>.02){
-    const L=lasL,hue=(280+65*lasT)%360,col=`hsl(${hue},100%,55%)`;
-    ctx.fillStyle=`rgba(0,0,0,${.5*L})`;ctx.fillRect(0,0,W,H);
-    ctx.fillStyle=`hsla(${hue},100%,50%,${.2*L})`;ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=L;
-    ctx.strokeStyle=col;ctx.shadowColor=col;ctx.shadowBlur=30;ctx.lineWidth=5;
-    const src=[W/2,H*.95],len=1.8*Math.max(W,H),beams=[];
-    [[0,0],[W,0]].forEach(o=>{const aim=Math.atan2(src[1]-o[1],src[0]-o[0]);[-16,0,16].forEach(d=>beams.push([o,aim+d*Math.PI/180]))});
-    [-125,-55].forEach(d=>beams.push([src,d*Math.PI/180]));
-    beams.forEach(([o,a],i)=>{
-      const ang=a+9*Math.PI/180*Math.sin(lasT*1.6+i*1.7);
-      ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(o[0]+Math.cos(ang)*len,o[1]+Math.sin(ang)*len);ctx.stroke();
-    });
-    ctx.shadowBlur=0;
-    const fr=ctx.createRadialGradient(src[0],src[1],0,src[0],src[1],.42*W),pl=.75+.25*Math.sin(lasT*6);
-    fr.addColorStop(0,`hsla(${hue},100%,70%,${.85*pl})`);fr.addColorStop(1,`hsla(${hue},100%,60%,0)`);
-    ctx.fillStyle=fr;ctx.fillRect(0,0,W,H);ctx.restore();
+    const L=lasL,hue=(280+65*lasT)%360,col=`hsl(${hue},100%,60%)`,lite=`hsl(${hue},100%,80%)`;
+    const ox2=W/2,oy2=H*.64;
+    ctx.fillStyle=`rgba(12,2,22,${.55*L})`;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=`hsla(${hue},90%,45%,${.26*L})`;ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    /* asap warna yang melayang pelan */
+    for(let k=0;k<3;k++){
+      const sx=W*(.2+.3*k)+Math.sin(lasT*.7+k*2)*W*.12,sy=H*(.16+.1*k)+Math.cos(lasT*.6+k)*H*.05,sr=W*.7;
+      const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,sr);
+      sg.addColorStop(0,`hsla(${hue},100%,60%,${.2*L})`);sg.addColorStop(1,`hsla(${hue},100%,60%,0)`);
+      ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
+    }
+    /* sinar memancar dari bola */
+    const len=1.7*Math.max(W,H);
+    ctx.lineCap='round';
+    for(let i=0;i<10;i++){
+      const base=(-172+i*18.2)*Math.PI/180,ang=base+10*Math.PI/180*Math.sin(lasT*1.5+i*1.7);
+      const ex=ox2+Math.cos(ang)*len,ey=oy2+Math.sin(ang)*len;
+      ctx.globalAlpha=.28*L;ctx.strokeStyle=col;ctx.shadowColor=col;ctx.shadowBlur=26;ctx.lineWidth=9;
+      ctx.beginPath();ctx.moveTo(ox2,oy2);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.globalAlpha=L;ctx.strokeStyle=lite;ctx.shadowBlur=16;ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.moveTo(ox2,oy2);ctx.lineTo(ex,ey);ctx.stroke();
+    }
+    ctx.shadowBlur=0;ctx.globalAlpha=1;
+    /* bola cahaya */
+    const pl=.85+.15*Math.sin(lasT*5),R=.2*W,
+      og=ctx.createRadialGradient(ox2,oy2,0,ox2,oy2,R);
+    og.addColorStop(0,`rgba(255,255,255,${L*pl})`);og.addColorStop(.18,`hsla(${hue},100%,85%,${.9*L})`);
+    og.addColorStop(.5,`hsla(${hue},100%,60%,${.3*L})`);og.addColorStop(1,`hsla(${hue},100%,55%,0)`);
+    ctx.fillStyle=og;ctx.fillRect(ox2-R,oy2-R,2*R,2*R);
+    ctx.strokeStyle=`hsla(${(hue+70)%360},100%,70%,${.55*L})`;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(ox2,oy2,.07*W,0,7);ctx.stroke();
+    ctx.restore();
   }
 
+  /* ----- hujan: kabut putih tipis, garis air panjang, awan besar di atas ----- */
   if(rainL>.02){
-    for(let k=1;k<=4;k++)vdraw(k*8,.2*rainL);
-    ctx.fillStyle=`rgba(0,0,0,${.12*rainL})`;ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle=`rgba(255,255,255,${.3*rainL})`;ctx.lineWidth=2;ctx.beginPath();
-    const n=Math.floor(drops.length*rainL);
-    for(let i=0;i<n;i++){const d=drops[i],x=d.x*W,y=d.y*H;ctx.moveTo(x,y);ctx.lineTo(x,y+70+130*d.s)}
-    ctx.stroke();
+    ctx.fillStyle=`rgba(255,255,255,${.1*rainL})`;ctx.fillRect(0,0,W,H);
+    ctx.lineWidth=2;
+    for(let i=0;i<drops.length;i++){
+      const d=drops[i],x=d.x*W,y=d.y*H;
+      ctx.strokeStyle=`rgba(255,255,255,${d.a*rainL})`;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+d.l*H);ctx.stroke();
+    }
   }
-  drops.forEach(d=>{d.y+=d.s*1300*dt/H;if(d.y>1.15){d.y=-.15;d.x=Math.random()}});
+  drops.forEach(d=>{d.y+=d.s*1.5*dt;if(d.y>1.02){d.y=-d.l;d.x=Math.random()}});
   if(cloudA>.02){
-    const w=W*.72,h=w*240/520;
-    ctx.globalAlpha=cloudA;ctx.drawImage(CLOUD,cloudX-w/2,H*.11+Math.sin(tt*1.6)*4-h/2,w,h);ctx.globalAlpha=1;
+    const w=W*.95,h=w*300/640;
+    ctx.globalAlpha=cloudA;ctx.drawImage(CLOUD,cloudX-w/2,h*.42+Math.sin(tt*1.6)*4-h/2,w,h);ctx.globalAlpha=1;
   }
 
-  if(hc&&puff>0){
-    const e=1-Math.pow(1-Math.min(1,puff/.35),3),z=gap*1.05*e*(1+.06*Math.sin(puff*10));
-    ctx.drawImage(HEART,hc[0]-z/2,hc[1]-z/2,z,z);
-  }
+  /* ----- hati ----- */
   hearts.forEach(h=>{
-    const e=1-Math.pow(1-Math.min(1,h.age/.2),3),z=h.size*e;
-    ctx.save();ctx.globalAlpha=Math.min(1,h.life/.6)*Math.min(1,h.age/.1);
+    const e=1-Math.pow(1-Math.min(1,h.age/.25),3),z=h.size*e*1.25;
+    ctx.save();ctx.globalAlpha=.92*Math.min(1,h.life/.7)*Math.min(1,h.age/.12);
     ctx.translate(h.x,h.y);ctx.rotate(h.rot);ctx.drawImage(HEART,-z/2,-z/2,z,z);ctx.restore();
   });
 }
@@ -435,51 +470,94 @@ btns.forEach(b=>b.onclick=start);
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 function resetFx(){hist=[];act=null;since=0;rainL=0;cloudA=0;cloudT=0;lasL=0;lasT=0;lasTm=0;hearts=[];hc=null;puff=0;acc=0;hWas=false;loop.prev=[];lastVT=-1;ctx.clearRect(0,0,W,H);$('hud').textContent='Gestur: -'}
 
-/* ---------- rekam & simpan ---------- */
-let rec=null,chunks=[],rUrl=null,rBlob=null,rExt='webm',rMime='',tStart=0,tInt=0,discard=false;
+/* ---------- rekam & simpan ----------
+   Perbaikan Safari/iPhone ("rekaman kosong"):
+   - pakai timeslice supaya data masuk bertahap (Safari tanpa timeslice cuma mengirim data di akhir)
+   - kanvas & track TIDAK disentuh sampai data terakhir benar-benar masuk (dulu resize() & track.stop() dipanggil
+     di onstop, saat Safari masih menulis data → hasilnya kosong)
+   - kalau 2 detik pertama belum ada data, otomatis coba ulang dengan pengaturan lain */
+let sess=null,rUrl=null,rBlob=null,rExt='webm',tStart=0,tInt=0;
 const pickMime=a=>window.MediaRecorder?((a?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']).find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 if(!window.MediaRecorder||!cv.captureStream)$('bar').style.display='none';
 try{if(!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.mp4',{type:'video/mp4'})]})))$('sh').style.display='none'}catch(e){$('sh').style.display='none'}
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
 function startRec(){
-  const ms=cv.captureStream();
-  if(aName&&dest){ac.resume();dest.stream.getAudioTracks().forEach(t=>ms.addTrack(t));aEl.currentTime=startAt();aEl.play().catch(()=>{});setPv(true)}
-  rMime=pickMime(!!(aName&&dest));
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const o=rMime?{mimeType:rMime}:{};if(!ios)o.videoBitsPerSecond=6e6;
-  try{rec=new MediaRecorder(ms,o)}catch(e){try{rec=new MediaRecorder(ms)}catch(e2){alert('Browser tidak bisa merekam: '+e2.message);return}}
-  rExt=(rec.mimeType||rMime).includes('mp4')?'mp4':'webm';
-  chunks=[];discard=false;recOn=true;
-  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onerror=()=>{try{rec.stop()}catch(e){}};
-  rec.onstop=()=>{
-    recOn=false;
-    try{ms.getVideoTracks().forEach(t=>t.stop());ms.getAudioTracks().forEach(t=>ms.removeTrack(t));aEl.pause();setPv(false)}catch(e){}
-    clearInterval(tInt);resize();
-    $('tm').classList.remove('on');$('rb').classList.remove('rec');$('rl').textContent='Rekam';
-    if(discard){chunks=[];return}
-    setTimeout(showSave,350);return; /* beri waktu data terakhir masuk (Safari kadang telat) */
-    showSave();
-  };
-  rec.start();
-  tStart=performance.now();$('tm').textContent='00:00';$('tm').classList.add('on');$('rb').classList.add('rec');$('rl').textContent='Berhenti';
+  if(sess)return;
+  const ms=cv.captureStream(),useA=!!(aName&&dest);
+  if(useA){ac.resume();dest.stream.getAudioTracks().forEach(t=>ms.addTrack(t));aEl.currentTime=startAt();aEl.play().catch(()=>{});setPv(true)}
+  const m=pickMime(useA),cfgs=[];
+  if(m)cfgs.push(ios?{mimeType:m}:{mimeType:m,videoBitsPerSecond:6e6});
+  cfgs.push({});
+  sess={ms,cfgs,i:0,r:null,chunks:[],bytes:0,last:0,stoppedAt:0,stopping:false,done:false,discard:false,mime:''};
+  recOn=true;
+  tStart=performance.now();$('tm').textContent='00:00';$('tm').classList.add('on');
+  $('rb').classList.add('live');$('rl').classList.add('live');$('rl').textContent='Ketuk untuk berhenti';
   tInt=setInterval(()=>{const s=Math.floor((performance.now()-tStart)/1000);$('tm').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
+  launch();
 }
-function showSave(){
-  const blob=new Blob(chunks,{type:rec.mimeType||rMime||'video/webm'});chunks=[];
+function launch(){
+  const s=sess;if(!s)return;
+  const cfg=s.cfgs[s.i];let r;
+  try{r=new MediaRecorder(s.ms,cfg)}
+  catch(e){
+    if(s.i<s.cfgs.length-1){s.i++;return launch()}
+    alert('Browser tidak bisa merekam: '+e.message);s.discard=true;return finalize(s);
+  }
+  s.r=r;s.chunks=[];s.bytes=0;s.last=0;s.mime=r.mimeType||cfg.mimeType||'';
+  r.ondataavailable=e=>{if(s.r===r&&e.data&&e.data.size){s.chunks.push(e.data);s.bytes+=e.data.size;s.last=performance.now()}};
+  r.onerror=()=>{if(s.r===r&&!s.stopping)stopRec()};
+  r.onstop=()=>{if(s.r!==r)return;s.stoppedAt=performance.now();settle(s)};
+  try{r.start(500)}catch(e){r.start()}
+  /* jaring pengaman: belum ada data sama sekali → ulang dengan konfigurasi berikutnya */
+  setTimeout(()=>{
+    if(sess===s&&s.r===r&&!s.stopping&&s.bytes===0&&s.i<s.cfgs.length-1){
+      s.r=null;try{r.stop()}catch(e){}
+      s.i++;launch();
+    }
+  },2000);
+}
+function stopRec(){
+  const s=sess;if(!s||s.stopping)return;
+  s.stopping=true;$('rl').textContent='Menyimpan…';
+  clearTimeout(s.guard);s.guard=setTimeout(()=>finalize(s),5000);
+  try{if(s.r&&s.r.state!=='inactive')s.r.stop();else{s.stoppedAt=performance.now();settle(s)}}
+  catch(e){s.stoppedAt=performance.now();settle(s)}
+}
+/* tunggu sampai data benar-benar berhenti masuk (±0,4 dtk) baru selesai */
+function settle(s){
+  if(s.done)return;
+  const now=performance.now(),quiet=now-Math.max(s.last,s.stoppedAt);
+  if(quiet>=400||now-s.stoppedAt>3000)finalize(s);else setTimeout(()=>settle(s),120);
+}
+function finalize(s){
+  if(s.done)return;s.done=true;clearTimeout(s.guard);
+  const t=((s.r&&s.r.mimeType)||s.mime||'video/webm').split(';')[0];
+  try{s.ms.getVideoTracks().forEach(x=>x.stop());s.ms.getAudioTracks().forEach(x=>s.ms.removeTrack(x));aEl.pause();setPv(false)}catch(e){}
+  clearInterval(tInt);recOn=false;resize();sess=null;
+  $('tm').classList.remove('on');$('rb').classList.remove('live');$('rl').classList.remove('live');$('rl').textContent='Ketuk untuk rekam';
+  if(s.discard){s.chunks=[];return}
+  rExt=t.includes('mp4')?'mp4':'webm';
+  showSave(new Blob(s.chunks,{type:t}),t);s.chunks=[];
+}
+function showSave(blob,t){
   if(rUrl)URL.revokeObjectURL(rUrl);
   rUrl=URL.createObjectURL(blob);rBlob=blob;
   $('pv').src=rUrl;$('pv').play().catch(()=>{});
-  $('sinfo').textContent=blob.size<2000?'Rekaman kosong ('+(rec.mimeType||rMime||'tanpa tipe')+'), coba rekam lagi.':rExt.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
+  $('sinfo').textContent=blob.size<2000?'Rekaman kosong ('+(t||'tanpa tipe')+'), coba rekam lagi.':rExt.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
   $('sv').classList.add('on');
 }
 function closeSave(){
   $('sv').classList.remove('on');$('pv').pause();$('pv').removeAttribute('src');$('pv').load();
   if(rUrl){URL.revokeObjectURL(rUrl);rUrl=null}rBlob=null;
 }
-function discardRec(){discard=true;if(rec&&rec.state!=='inactive')rec.stop();closeSave()}
+function discardRec(){
+  const s=sess;
+  if(s){s.discard=true;try{if(s.r&&s.r.state!=='inactive')s.r.stop()}catch(e){}finalize(s)}
+  closeSave();
+}
 const fname=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`razertech-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${rExt}`};
-$('rb').onclick=()=>{if(rec&&rec.state==='recording'){try{rec.requestData()}catch(e){}rec.stop()}else startRec()};
+$('rb').onclick=()=>{sess?stopRec():startRec()};
 $('sa').onclick=()=>{const a=document.createElement('a');a.href=rUrl;a.download=fname();document.body.appendChild(a);a.click();a.remove()};
 $('sh').onclick=async()=>{try{await navigator.share({files:[new File([rBlob],fname(),{type:rBlob.type})]})}catch(e){}};
 $('sx').onclick=closeSave;
@@ -524,7 +602,7 @@ $('mv').onclick=()=>{
 
 /* ---------- kembali ke landing ---------- */
 $('back').onclick=()=>{
-  if(rec&&rec.state==='recording'&&!confirm('Rekaman sedang berjalan dan akan dibuang. Tetap kembali?'))return;
+  if(sess&&!sess.stopping&&!confirm('Rekaman sedang berjalan dan akan dibuang. Tetap kembali?'))return;
   discardRec();
   aEl.pause();setPv(false);running=false;cancelAnimationFrame(raf);stopStream();
   $('cam').classList.remove('on');ctx.clearRect(0,0,W,H);
