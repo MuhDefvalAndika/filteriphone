@@ -326,7 +326,7 @@ function spawnHearts(n,cx,cy,spr,s0,s1,v0,v1,l0,l1){
 /* saat gestur hati dilepas: hati-hati muncul menggerombol di sekitar wajah lalu melayang ke atas */
 function burstHearts(){
   const fx=hc[0],fy=Math.max(H*.16,hc[1]-H*.3);
-  spawnHearts(12,fx,fy,.1*W,.07,.17,50,170,2,3.2);
+  spawnHearts(12,fx,fy,.12*W,.14,.3,50,170,2,3.2);
 }
 
 /* ---------- loop ---------- */
@@ -371,7 +371,7 @@ function loop(now){
   if(heartOn&&hc){
     puff+=dt;
     /* ditahan: hati-hati kecil muncul di celah tangan lalu naik pelan */
-    if(puff>.2){acc+=8*dt;const n=Math.floor(acc);acc-=n;if(n)spawnHearts(n,hc[0],hc[1],gap*.28,.035,.085,40,120,1,1.7)}
+    if(puff>.2){acc+=8*dt;const n=Math.floor(acc);acc-=n;if(n)spawnHearts(n,hc[0],hc[1],gap*.35,.07,.15,40,120,1,1.7)}
   }else{
     if(hWas&&puff>.45&&hc)burstHearts();
     puff=0;acc=0;if(!hearts.length)hc=null;
@@ -380,41 +380,24 @@ function loop(now){
   hearts.forEach(h=>{h.age+=dt;h.life-=dt;h.vx*=1-.5*dt;h.vy-=10*dt;h.x+=(h.vx+Math.sin(h.age*3+h.ph)*18)*dt;h.y+=h.vy*dt});
   hearts=hearts.filter(h=>h.life>0);
 
-  /* ----- laser: video gelap, warna berputar ungu→merah→oranye→kuning→hijau, bola cahaya di dada, sinar memancar ----- */
+  /* ----- laser ----- */
   if(lasL>.02){
-    const L=lasL,hue=(280+65*lasT)%360,col=`hsl(${hue},100%,60%)`,lite=`hsl(${hue},100%,80%)`;
-    const ox2=W/2,oy2=H*.64;
-    ctx.fillStyle=`rgba(12,2,22,${.55*L})`;ctx.fillRect(0,0,W,H);
-    ctx.fillStyle=`hsla(${hue},90%,45%,${.26*L})`;ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    /* asap warna yang melayang pelan */
-    for(let k=0;k<3;k++){
-      const sx=W*(.2+.3*k)+Math.sin(lasT*.7+k*2)*W*.12,sy=H*(.16+.1*k)+Math.cos(lasT*.6+k)*H*.05,sr=W*.7;
-      const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,sr);
-      sg.addColorStop(0,`hsla(${hue},100%,60%,${.2*L})`);sg.addColorStop(1,`hsla(${hue},100%,60%,0)`);
-      ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
-    }
-    /* sinar memancar dari bola */
-    const len=1.7*Math.max(W,H);
-    ctx.lineCap='round';
-    for(let i=0;i<10;i++){
-      const base=(-172+i*18.2)*Math.PI/180,ang=base+10*Math.PI/180*Math.sin(lasT*1.5+i*1.7);
-      const ex=ox2+Math.cos(ang)*len,ey=oy2+Math.sin(ang)*len;
-      ctx.globalAlpha=.28*L;ctx.strokeStyle=col;ctx.shadowColor=col;ctx.shadowBlur=26;ctx.lineWidth=9;
-      ctx.beginPath();ctx.moveTo(ox2,oy2);ctx.lineTo(ex,ey);ctx.stroke();
-      ctx.globalAlpha=L;ctx.strokeStyle=lite;ctx.shadowBlur=16;ctx.lineWidth=2.6;
-      ctx.beginPath();ctx.moveTo(ox2,oy2);ctx.lineTo(ex,ey);ctx.stroke();
-    }
-    ctx.shadowBlur=0;ctx.globalAlpha=1;
-    /* bola cahaya */
-    const pl=.85+.15*Math.sin(lasT*5),R=.2*W,
-      og=ctx.createRadialGradient(ox2,oy2,0,ox2,oy2,R);
-    og.addColorStop(0,`rgba(255,255,255,${L*pl})`);og.addColorStop(.18,`hsla(${hue},100%,85%,${.9*L})`);
-    og.addColorStop(.5,`hsla(${hue},100%,60%,${.3*L})`);og.addColorStop(1,`hsla(${hue},100%,55%,0)`);
-    ctx.fillStyle=og;ctx.fillRect(ox2-R,oy2-R,2*R,2*R);
-    ctx.strokeStyle=`hsla(${(hue+70)%360},100%,70%,${.55*L})`;ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(ox2,oy2,.07*W,0,7);ctx.stroke();
-    ctx.restore();
+    const L=lasL,hue=(280+65*lasT)%360,col=`hsl(${hue},100%,55%)`;
+    ctx.fillStyle=`rgba(0,0,0,${.5*L})`;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=`hsla(${hue},100%,50%,${.2*L})`;ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=L;
+    ctx.strokeStyle=col;ctx.shadowColor=col;ctx.shadowBlur=30;ctx.lineWidth=5;
+    const src=[W/2,H*.95],len=1.8*Math.max(W,H),beams=[];
+    [[0,0],[W,0]].forEach(o=>{const aim=Math.atan2(src[1]-o[1],src[0]-o[0]);[-16,0,16].forEach(d=>beams.push([o,aim+d*Math.PI/180]))});
+    [-125,-55].forEach(d=>beams.push([src,d*Math.PI/180]));
+    beams.forEach(([o,a],i)=>{
+      const ang=a+9*Math.PI/180*Math.sin(lasT*1.6+i*1.7);
+      ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(o[0]+Math.cos(ang)*len,o[1]+Math.sin(ang)*len);ctx.stroke();
+    });
+    ctx.shadowBlur=0;
+    const fr=ctx.createRadialGradient(src[0],src[1],0,src[0],src[1],.42*W),pl=.75+.25*Math.sin(lasT*6);
+    fr.addColorStop(0,`hsla(${hue},100%,70%,${.85*pl})`);fr.addColorStop(1,`hsla(${hue},100%,60%,0)`);
+    ctx.fillStyle=fr;ctx.fillRect(0,0,W,H);ctx.restore();
   }
 
   /* ----- hujan: kabut putih tipis, garis air panjang, awan besar di atas ----- */
